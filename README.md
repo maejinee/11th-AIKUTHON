@@ -1,152 +1,152 @@
-<h1 align="center">제11회 AIKUTHON</h1>
+<h1 align="center">11th AIKUTHON</h1>
 
 <p align="center">
-  <b>Data Augmentation</b> · <b>Label Unbalance</b> · <b>CV model</b> · <b>attention rollout</b>
+  <b>Data Augmentation</b> · <b>Label Imbalance</b> · <b>CV models</b> · <b>Attention Rollout</b>
 </p>
 
 ---
 
 ## Overview
 
-| 항목 | 내용 |
+| Item | Details |
 | --- | --- |
-| 팀원 | 조수빈, 엄혜진 |
-| 대회 | 제11회 AIKUTHON |
-| 핵심 접근 | Data Augmentation, Label Unbalance, CV model, attention rollout |
-| 사용 모델 | ViT, SWIN Transformer, EfficientNet-b0 |
-| 주요 기법 | Albumentations, Label Smoothing, WeightedRandomSampler, CosineAnnealing, Ensemble, Optuna, TTA |
-| 최종 리더보드 성능 | AUC 0.89, 2nd Place |
+| Team | 조수빈 (Subin Jo), 엄혜진 (Hyejin Eom) |
+| Competition | 11th AIKUTHON (AIKU, Korea University deep learning club) |
+| Key approach | Data augmentation, label imbalance, CV models, attention rollout |
+| Models | ViT, Swin Transformer, EfficientNet-B0 |
+| Techniques | Albumentations, label smoothing, WeightedRandomSampler, cosine annealing, ensemble, Optuna, TTA |
+| Final leaderboard | AUC 0.89, 2nd place |
 
 ## Contents
 
-1. [사전 조사](#1-사전-조사)
+1. [Background](#1-background)
 2. [Data Preprocessing](#2-data-preprocessing)
-3. [모델](#3-모델)
-4. [실험 결과](#4-실험-결과)
+3. [Models](#3-models)
+4. [Results](#4-results)
 5. [Conclusion](#5-conclusion)
 
 ---
 
-## 1. 사전 조사
+## 1. Background
 
-### 대회 설명
+### Task
 
-> **Task**  
-> 본 대회에서 제공되는 데이터셋은 기술학술부원들이 직접 촬영한 약 1,450장의 음식 이미지를 포함합니다. 참가자는 주어진 이미지가 어떤 기기(iPhone/Galaxy)로 촬영되었는지 판별하는 이진 분류기(Binary Classifier)를 학습하게 됩니다.
+> The dataset contains about 1,450 food photos taken by members of the club's technical team. Participants train a binary classifier that tells which device (iPhone or Galaxy) took each photo.
 
-| 구분 | 내용 |
+| Item | Details |
 | --- | --- |
-| binary-class classification 모델 개발 | 이미지를 입력으로 받아 2가지 레이블 중에서 자동으로 classification을 할 수 있는 모델 설계 |
-|  | 컴퓨터 비전 (CV) 기술, 딥러닝 기법, 신호처리 기법 등을 활용하여 최적의 모델 구축 |
-| Label 의 불균형 | train dataset 내의 label들의 개수가 일관되지 않을 수 있음 |
-|  | 모델이 특정 label에 쏠리지 않도록 평가할 수 있어야 함. |
-| random resizing crop | 이미지 데이터에 random resizing crop 을 적용하였으므로 scale-invariance 를 고려할 수 있는 모델을 설계해야함. |
+| Binary classification model | Design a model that takes an image and assigns one of two labels |
+|  | Build the best model using computer vision, deep learning and signal processing techniques |
+| Label imbalance | The number of images per label in the training set may differ |
+|  | The model must be evaluated so that it does not lean toward one label |
+| Random resized crop | Random resized cropping was applied to the images, so the model must handle scale changes (scale invariance) |
 
-### 초기계획
+### Initial plan
 
-- 전처리에 집중하자
-- 다양한 CV 모델들에 적용해보자
+- Focus on preprocessing.
+- Try a range of CV models.
 
 ---
 
 ## 2. Data Preprocessing
 
-| 구분 | 적용 내용 |
+| Category | What we applied |
 | --- | --- |
-| Digital Post Processing | Horizontal, Vertical, ShiftScaleRotate, ImageCompression, GaussNoise, Sharpen |
-| Geometric Variations | RandomResizedCrop, RandomCrop |
-| Label 개수의 일관성 | WeightedRandomSampler |
-| Label Smoothing | 0, 1을 0.1, 0.9로 완화 |
-| Normalization | ImageNet 기준 적용, 데이터셋 기준으로 직접 계산한 새로운 수치 적용 |
+| Digital post-processing | Horizontal, Vertical, ShiftScaleRotate, ImageCompression, GaussNoise, Sharpen |
+| Geometric variations | RandomResizedCrop, RandomCrop |
+| Label imbalance | WeightedRandomSampler |
+| Label smoothing | Soften 0 and 1 to 0.1 and 0.9 |
+| Normalization | ImageNet statistics, and statistics computed on this dataset |
 
-### Digital Post Processing
+### Digital post-processing
 
-- RandomBrightnessContrast (밝기), HueSaturationValue (색조) 등 다양한 Albumentation 조합 실험
-  - HueSaturation은 큰 효과가 없었음
-- Noise, sharpen, blur 등 다양한 실험
-  - ImageCompression으로 압축 과정의 뭉개짐 재현
-  - GaussNoise로 노이즈 추가
-  - Sharpen으로 경계선을 더 뚜렷하게 함
+- Tried many Albumentations combinations, such as RandomBrightnessContrast (brightness) and HueSaturationValue (hue).
+  - HueSaturation had little effect.
+- Tried noise, sharpening, blur and more.
+  - ImageCompression reproduces the smearing from compression.
+  - GaussNoise adds noise.
+  - Sharpen makes edges crisper.
 
-### Geometric Variations
+### Geometric variations
 
-- 이미지 비율 유지에 집중해 Resize 대신 Crop 사용
-  - RandomResizedCrop으로 사물의 스케일 변화 대응
-  - RandomCrop으로 해상도나 질감 손상 없이 국소적 특징 학습
+- Used cropping instead of resizing to keep the image aspect ratio.
+  - RandomResizedCrop handles changes in object scale.
+  - RandomCrop learns local features without damaging resolution or texture.
 - HorizontalFlip, VerticalFlip, ShiftScaleRotate
 
-### Label 개수의 일관성
+### Label imbalance
 
-- WeightedRandomSampler: 샘플별 가중치 부여 (1 / 클래스별 개수)
+- WeightedRandomSampler: each sample is weighted by 1 / (number of images in its class).
 
-### Label Smoothing
+### Label smoothing
 
-- Label Smoothing: 0, 1을 0.1, 0.9로 완화
-- 논문 [When does label smoothing help?] "the clusters are much tighter, because label smoothing encourages that each example in training set to be equidistant from all the other class's templates."
+- Soften 0 and 1 to 0.1 and 0.9.
+- From *When Does Label Smoothing Help?*: "the clusters are much tighter, because label smoothing encourages that each example in training set to be equidistant from all the other class's templates."
 
 ### Normalization
 
-- ImageNet 기준 적용
-- 데이터셋 기준으로 직접 계산한 새로운 수치 적용
+- ImageNet statistics
+- Statistics computed on this dataset
 
 ---
 
-## 3. 모델
+## 3. Models
 
-CV에서 널리 쓰이는 모델들을 사용함.
+We used models widely used in computer vision.
 
-| 모델 | 설명 |
+| Model | Description |
 | --- | --- |
 | ViT | google/vit-base-patch16-224 |
-| SWIN Transformer | SWIN Transformer |
-| EfficientNet-b0 | Transfer Learning |
+| Swin Transformer | Swin Transformer |
+| EfficientNet-B0 | Transfer learning |
 
-| 설정 | 값 |
+| Setting | Value |
 | --- | --- |
 | Epochs | 30 |
 | Optimizer | AdamW |
-| LR scheduler | CosineAnnealing |
+| LR scheduler | Cosine annealing |
 | Loss | BCEWithLogitsLoss |
-| 저장 기준 | 과적합 방지를 위해 최고 AUC를 찍을 때마다 모델 저장 |
+| Checkpointing | Save the model whenever validation AUC reaches a new best, to avoid overfitting |
 
 ---
 
-## 4. 실험 결과
+## 4. Results
 
-기준: normalization, model
+Compared by normalization and model (validation AUC).
 
-| Normalization | ViT | EfficientNet | SWIN |
+| Normalization | ViT | EfficientNet | Swin |
 | --- | --- | --- | --- |
-| ImageNet normalization | 0.95 (kaggle submission: 0.87) | 0.9036 | 0.9648 (kaggle submission: 0.81) |
-| dataset normalization | 0.9433 (kaggle submission: 0.86) | 0.8982 | 앞선 결과를 보고 굳이 할 필요 없다고 판단 |
+| ImageNet normalization | 0.95 (Kaggle submission: 0.87) | 0.9036 | 0.9648 (Kaggle submission: 0.81) |
+| Dataset normalization | 0.9433 (Kaggle submission: 0.86) | 0.8982 | Skipped, given the results above |
 
-### 첫 SOTA였던 ViT 모델
+### ViT, our first best model
 
-- Epoch 30 진행 후 추가로 30 진행
-- 60번을 한 번에 이어서 돌리는 것보다 성능이 좋았음
-- Warm Restart처럼 local minimum에서 벗어나는 효과
-- Cosine annealing scheduling 사용
+- Trained for 30 epochs, then for another 30.
+- This worked better than running 60 epochs in one go.
+- It acted like a warm restart, helping the model escape a local minimum.
+- Used cosine annealing scheduling.
 
-### Attention Rollout
+### Attention rollout
 
-- 대비되는 색상 경계에 집중하는 양상 확인
-- 아이폰과 갤럭시의 이미지 튜닝 철학(ISP) 차이가 가장 극명하게 나타나는 구간
-- slide 16 사진 추가
+- The model focused on boundaries between contrasting colors.
+- These are the regions where the image processing (ISP) of iPhone and Galaxy cameras differs most.
+
+![Attention rollout](attention_rollout.png)
 
 ### Ensemble
 
-- 정확도가 더 이상 오르지 않아 앙상블 기법 추가 진행
-  - ViT + EfficientNet-b0 + SWIN 앙상블
-  - 베이지안 최적화(Optuna): 머신러닝 및 딥러닝 모델의 하이퍼파라미터 최적화(HPO)를 자동화하는 파이썬 오픈소스 프레임워크
-  - TTA (Test Time Augmentation)
-- 리더보드상 0.89로 정확도 개선
+- When accuracy stopped improving, we added ensembling.
+  - Ensemble of ViT + EfficientNet-B0 + Swin
+  - Bayesian optimization with Optuna, an open-source Python framework that automates hyperparameter optimization for machine learning and deep learning models
+  - TTA (test-time augmentation)
+- Improved the leaderboard score to 0.89.
 
 ---
 
 ## 5. Conclusion
 
-| 구분 | 내용 |
+| Category | Notes |
 | --- | --- |
-| GOOD | 시각화 시 경계에 집중하는 특징이 보임 |
-| BAD | 시각화 과정에서 노이즈, 특히 가장자리에도 집중하는 경향성이 보임 |
-| 한계 | 시간 부족으로 앙상블을 많이 돌려보지 못해 최적의 앙상블 비율은 아니라고 판단 |
+| Good | Visualizations show the model focusing on edges. |
+| Bad | Visualizations also show attention on noise, especially near the image borders. |
+| Limitation | With little time, we could not run many ensembles, so the ensemble weights are likely not optimal. |
